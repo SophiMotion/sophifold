@@ -20,9 +20,13 @@ This is a visual mechanism preview. Physical motor travel, timing, contact force
 
 ## Shell Designer
 
-Use the Assembly / Shell Designer tabs to switch to the browser workbench. Seven controls change length, width, height, wall thickness, joint spacing, lid mounting-hole diameter and edge clearance. Each profile saves locally; Save parameters downloads a JSON design. Lid separation is a view control.
+Use the Assembly / Shell Designer tabs to switch to the browser workbench. Seven controls change length, width, height, allowance over the original CAD walls, lid length, lid mounting-hole diameter and extra edge clearance. Each profile saves locally; Save parameters downloads a JSON design. Lid separation is a view control.
 
-The lower and upper lids use the original mesh geometry from source parts 76 and 98, including corner chamfers, edge cut-outs, four countersunk holes and their longitudinal offsets. Defaults retain the exact CAD vertices. Resizing stretches the panel between features while retaining the cut-outs and circular holes. The surrounding hollow body is procedural concept geometry; hinge bores are intentionally omitted. Confirm interfaces and manufacturing suitability in CAD before fabrication.
+The lower and upper bodies and lids use the original mesh geometry from source parts 75/76 and 77/98. Defaults retain all original CAD vertices, ribs, mounting bosses, stepped lid seats, cut-outs, corner chamfers and countersinks. The previous request to remove hinge bores remains: only their cylindrical walls are replaced by closed rim caps. The body is no longer a procedural tray.
+
+Dimensional changes are CAD-derived mesh size studies, not rebuilt B-rep features. The wall allowance starts at 0 mm over the varied CAD wall geometry; it does not imply a uniform source thickness. Shared body/lid interfaces follow the same mapping. Triangles are split at stretch-region boundaries before deformation to avoid folded surfaces. Existing saved designs migrate automatically to the CAD-relative controls. Confirm interfaces and manufacturing suitability in CAD before fabrication.
+
+Regenerate the body reference with `node scripts/extract-shell-bodies.mjs` from the committed source mesh and metadata.
 
 ## Local development
 

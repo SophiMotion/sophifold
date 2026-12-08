@@ -12,3 +12,10 @@
 - [x] Browser-check live changes, controls, mode return, narrow layout and downloads; review and publish if authenticated GitHub access is available.
 
 Verification: 390-pixel mobile layout, English/Chinese labels, live dimensions, original CAD lid, solid sides, mode return and parameter download checked. Code review completed; minimum joint spacing is 130 mm to keep countersinks separate.
+
+
+## Follow-up: original CAD bodies
+
+Replace the procedural tray with the actual lower/upper source meshes (parts 75/77), retaining all CAD vertices, ribs, bosses, lid seats and cut-outs at default settings. Keep the intentional hinge-bore closure by replacing only cylinder wall triangles with caps on their original rims. Bodies and lids use shared CAD-relative transforms. Wall allowance starts at zero above the varied source wall profile; lid length and extra edge clearance replace the old uniform-wall/hinge-spacing assumptions. Existing saved designs migrate to version 3.
+
+Resize triangles are split at transform boundaries before deformation, preserving surface orientation. Default geometry keeps original triangulation outside the deliberate bore edit. Checks cover exact source vertices and triangles, bore closure, dimensions, body/lid seat alignment, thin-face orientation, saved-design migration, and a rendered camera with finite bounds.

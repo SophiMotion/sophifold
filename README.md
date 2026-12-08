@@ -18,6 +18,12 @@ Sophifold drives toward the cube, unfolds both shells, picks up the cube on its 
 
 This is a visual mechanism preview. Physical motor travel, timing, contact forces and mechanical clearances are not certified.
 
+## Shell Designer
+
+Use the Assembly / Shell Designer tabs to switch to the browser workbench. Seven controls change length, width, height, wall thickness, joint spacing, lid mounting-hole diameter and edge clearance. Each profile saves locally; Save parameters downloads a JSON design. Lid separation is a view control.
+
+The lower and upper lids use the original mesh geometry from source parts 76 and 98, including corner chamfers, edge cut-outs, four countersunk holes and their longitudinal offsets. Defaults retain the exact CAD vertices. Resizing stretches the panel between features while retaining the cut-outs and circular holes. The surrounding hollow body is procedural concept geometry; hinge bores are intentionally omitted. Confirm interfaces and manufacturing suitability in CAD before fabrication.
+
 ## Local development
 
 Requires Node.js 24 and pnpm 11.25.0.

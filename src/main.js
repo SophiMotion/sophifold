@@ -115,3 +115,18 @@ async function start(){
  }catch(error){loadState='error';console.error('V3 model load failed',error);$('#loading').hidden=false;$('#loading').classList.add('error');$('#loading-title').textContent=t('error');$('#loading-detail').textContent=t('errorDetail');$('#model-status').textContent=t('error');$('#retry').hidden=false;}
 }
 $('#retry').onclick=start;start();
+
+let shellDesigner,shellDesignerPromise;
+async function setWorkspaceMode(mode){
+ const designing=mode==='shell';$('#workspace').hidden=designing;$('#shell-designer').hidden=!designing;
+ $('#mode-assembly').setAttribute('aria-selected',String(!designing));$('#mode-shell').setAttribute('aria-selected',String(designing));$('#mode-assembly').tabIndex=designing?-1:0;$('#mode-shell').tabIndex=designing?0:-1;
+ history.replaceState(null,'',designing?'#design':'#showcase');
+ if(!designing){shellDesigner?.activate(false);return;}
+ try{
+  shellDesignerPromise??=import('./shell-designer.js').then(({ShellDesigner})=>shellDesigner=new ShellDesigner($('#shell-designer')));
+  await shellDesignerPromise;shellDesigner.activate(!$('#shell-designer').hidden);
+ }catch(error){console.error('Shell Designer could not start',error);$('#shell-designer').textContent=t('shellError');shellDesignerPromise=null;}
+}
+$('#mode-assembly').onclick=()=>setWorkspaceMode('assembly');$('#mode-shell').onclick=()=>setWorkspaceMode('shell');
+for(const button of [$('#mode-assembly'),$('#mode-shell')])button.onkeydown=e=>{if(['ArrowLeft','ArrowRight','Home','End'].includes(e.key)){e.preventDefault();const mode=e.key==='Home'?'assembly':e.key==='End'?'shell':button.id==='mode-assembly'?'shell':'assembly';$('#mode-'+mode).focus();setWorkspaceMode(mode);}};
+if(['#design','#shell-designer'].includes(location.hash))setWorkspaceMode('shell');

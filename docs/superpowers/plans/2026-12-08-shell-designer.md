@@ -36,3 +36,7 @@ Length must extend/shorten only feature-free straight spans. Derive spans from t
 - User selected fixed-radius ends with a straight section between upper and lower curves for taller shells. Preserve curved hole surfaces rigidly and re-triangulate connecting CAD planes; keep defaults exact. Height minimum is the original 54.5 mm diameter.
 - Keep camera orientation, target and zoom when editing dimensions. Explicit Fit view remains available.
 - Verify round radii, all 24 interface holes, seating alignment, default mesh equality and combined dimension edits.
+
+
+## Connected feature height correction
+The previous vertex-level height weights bent originally horizontal slot floors/ceilings: lower CAD faces at Z12 and Z20 and upper faces at Z53 acquired mixed translations. Closed-edge validation did not detect this distortion. Group connected rigid CAD faces through shared geometric seam vertices, anchor each group to its contacting rounded half, and translate every face in the feature together. Vertical connecting surfaces may extend; default CAD geometry stays exact. Regress flat-face planarity in addition to radius, open-hole and manifold checks; revalidate STEP export against the corrected preview.

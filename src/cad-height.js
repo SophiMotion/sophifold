@@ -24,9 +24,21 @@ function buildHeightMesh(ref,delta){
   const ids=[...new Set(triangles.flat())],points=ids.map(i=>raw.slice(i*3,i*3+3)),normals=triangles.map(t=>{const v=t.map(i=>new T.Vector3().fromArray(raw,i*3));return v[1].sub(v[0]).cross(v[2].sub(v[0])).normalize();}),normal=normals.find(n=>n.length()>.5);
   if(!normal)continue;
   const planar=normals.every(n=>n.length()<.5||Math.abs(n.dot(normal))>1-1e-6),rounded=points.every(arc),axis=normal.toArray().map(Math.abs).indexOf(Math.max(...normal.toArray().map(Math.abs)));
-  const w=weight((Math.min(...points.map(p=>p[2]))+Math.max(...points.map(p=>p[2])))/2);
-  if(!rounded&&normals.some(n=>Math.abs(n.z)>.001)&&(!planar||Math.abs(normal.getComponent(axis))<.9999))for(const p of points)overrides.set(key(p),w);
-  descriptors.push({triangles,ids,normal,axis,rounded,planar});
+  const rigid=!rounded&&normals.some(n=>Math.abs(n.z)>.001);
+  descriptors.push({triangles,ids,normal,axis,rounded,planar,rigid});
+ }
+ // Horizontal floors, chamfers and intersecting curved faces are one feature,
+ // not independent vertex islands. Share their translation through CAD seams.
+ // Contacts with an upper/lower end arc anchor the entire feature to that half.
+ const rigid=descriptors.filter(f=>f.rigid),featureParents=rigid.map((_,i)=>i),contacts=new Map();
+ const featureRoot=i=>{while(featureParents[i]!==i){featureParents[i]=featureParents[featureParents[i]];i=featureParents[i];}return i;};
+ rigid.forEach((face,i)=>{for(const id of face.ids){const k=key(raw.slice(id*3,id*3+3));if(contacts.has(k))featureParents[featureRoot(i)]=featureRoot(contacts.get(k));else contacts.set(k,i);}});
+ const features=new Map();rigid.forEach((face,i)=>{const root=featureRoot(i);if(!features.has(root))features.set(root,[]);features.get(root).push(...face.ids);});
+ for(const ids of features.values()){
+  const points=ids.map(i=>raw.slice(i*3,i*3+3)),anchors=new Set(points.filter(p=>arc(p)&&Math.abs(p[2]-mid)>.001).map(p=>p[2]>mid?1:0));
+  if(anchors.size>1)throw new Error('CAD feature spans both height anchors');
+  const w=anchors.size?[...anchors][0]:weight((Math.min(...points.map(p=>p[2]))+Math.max(...points.map(p=>p[2])))/2);
+  for(const p of points)overrides.set(key(p),w);
  }
  const baseWeight=p=>arc(p)?(p[2]>mid+1e-5?1:0):(overrides.get(key(p))??weight(p[2]));
  for(let i=0;i<count;i++)positions[i*3+2]+=delta*baseWeight(raw.slice(i*3,i*3+3));

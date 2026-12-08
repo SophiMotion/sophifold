@@ -12,7 +12,7 @@ test('shell constraints keep the wall and lid opening valid at extreme inputs',(
   assert.ok(m.lidLength>0&&m.lidWidth>0);
  }
 });
-test('parametric shell has the requested envelope and solid sides without hinge bores',()=>{
+test('CAD shell retains its requested envelope and complete original details',()=>{
  for(const p of [shellDefaults.lower,normalizeShell({length:420,width:250,height:80,wallAllowance:1,lidLength:285})]){
   const assembly=createShellGeometry(p),box=new T.Box3().setFromObject(assembly.body),size=box.getSize(new T.Vector3());
   assert.ok(Math.abs(size.x-p.length)<.01);assert.ok(Math.abs(size.y-p.width)<.01);assert.ok(Math.abs(size.z-p.height)<.01);

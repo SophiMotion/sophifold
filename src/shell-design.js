@@ -31,7 +31,7 @@ export function restoreShellDesigns(saved){
  return result;
 }
 export function shellMeasurements(p){return {lidLength:p.lidLength-2*p.clearance,lidWidth:p.width-10-2*p.wallAllowance-2*p.clearance,lidOffset:Math.min(25*p.length/320,(p.length-p.lidLength)/2-15)};}
-export function parameterDocument(profile,parameters){const selected=profile==='upper'?'upper':'lower',ref=bodyReference.profiles[selected];return {version:2,product:'Sophifold',type:'cad-shell-size-study',profile:selected,units:'mm',cadSourceHash:bodyReference.sourceHash,sourceParts:{body:ref.bodyId,lid:ref.lidId},edits:['filled-hinge-bores'],lidThickness:5,parameters:normalizeShell(parameters,shellDefaults[selected])};}
+export function parameterDocument(profile,parameters){const selected=profile==='upper'?'upper':'lower',ref=bodyReference.profiles[selected];return {version:2,product:'Sophifold',type:'cad-shell-size-study',profile:selected,units:'mm',cadSourceHash:bodyReference.sourceHash,sourceParts:{body:ref.bodyId,lid:ref.lidId},edits:[],lidThickness:5,parameters:normalizeShell(parameters,shellDefaults[selected])};}
 // Move the end feature bands without scaling their chamfers or service notches.
 const stretch=(v,oldHalf,newHalf,band=20)=>Math.sign(v)*(Math.abs(v)>=oldHalf-band?Math.abs(v)+newHalf-oldHalf:Math.abs(v)*(newHalf-band)/(oldHalf-band));
 function interpolate(value,source,target){let i=0;while(i<source.length-2&&value>source[i+1])i++;return target[i]+(value-source[i])*(target[i+1]-target[i])/(source[i+1]-source[i]);}
@@ -60,13 +60,7 @@ export function createCadLid(p,profile='lower'){
  const geometry=new T.BufferGeometry();geometry.setAttribute('position',new T.BufferAttribute(vertices,3));geometry.setIndex(ref.index);geometry.computeVertexNormals();return geometry;
 }
 export function createCadBody(p,profile='lower'){
- const ref=bodyReference.profiles[profile],map=mappings(p,profile),removed=new Set(ref.removeTriangles);let raw=[...ref.positions],indices=[];
- for(let i=0;i<ref.index.length;i+=3)if(!removed.has(i/3))indices.push(ref.index[i],ref.index[i+1],ref.index[i+2]);
- // Replace only the two original hinge-bore walls with four CAD-rim caps.
- for(const patch of ref.patches){
-  const start=raw.length/3;raw.push(...patch.center);for(const point of patch.points)raw.push(...point);
-  for(let i=0;i<patch.points.length;i++){const a=start+1+i,b=start+1+(i+1)%patch.points.length;indices.push(start,...(patch.normalY>0?[b,a]:[a,b]));}
- }
+ const ref=bodyReference.profiles[profile],map=mappings(p,profile);let raw=[...ref.positions],indices=[...ref.index];
  if(['length','width','height','wallAllowance','lidLength'].some(key=>p[key]!==shellDefaults[profile][key])){
   const planes=[...[-130,-110,-90,-35,-25,25,35,90,110,130].map(x=>[0,map.cx+x]),...[-103,-85,-80,-25,0,25,80,85,103].map(y=>[1,y]),...[6,11,41.5,49.5].map(z=>[2,z])];
   let cut=bodyCutCache.get(profile);if(!cut){cut=cutCadTriangles(raw,indices,planes);bodyCutCache.set(profile,cut);}raw=cut.positions;indices=cut.index;

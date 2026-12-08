@@ -26,22 +26,9 @@ for(const [profile,bodyId,lidId] of [['lower',75,76],['upper',77,98]]){
  const origin=[(min[0]+max[0])/2,(min[1]+max[1])/2,min[2]];
  const positions=projected.flatMap(p=>p.map((n,k)=>Math.round((n-origin[k])*1e6)/1e6));
  const envelope=max.map((v,i)=>v-min[i]);
- // This deliberate edit is retained from the user's earlier request: close
- // the original 30 mm hinge bores, without changing any other CAD feature.
- const cx=profile==='lower'?132.75:-132.75,cz=27.25,radius=15;
- const onBore=id=>Math.abs(Math.hypot(positions[id*3]-cx,positions[id*3+2]-cz)-radius)<.002;
- const removeTriangles=[];
- for(let i=0;i<body.index.length;i+=3){const ids=Array.from(body.index.slice(i,i+3));if(ids.every(id=>onBore(id)&&Math.abs(positions[id*3+1])>=79.999))removeTriangles.push(i/3);}
- const patches=[];
- for(const [y,normalY] of [[-105,-1],[-80,1],[80,-1],[105,1]]){
-  const ring=new Map();
-  for(let i=0;i<positions.length;i+=3)if(Math.abs(positions[i+1]-y)<.001&&onBore(i/3)){const p=positions.slice(i,i+3);ring.set(p.map(v=>v.toFixed(4)).join(','),p);}
-  const points=Array.from(ring.values()).sort((a,b)=>Math.atan2(a[2]-cz,a[0]-cx)-Math.atan2(b[2]-cz,b[0]-cx));
-  if(points.length!==32)throw Error(`${profile}: expected 32 bore rim points at Y=${y}; got ${points.length}`);
-  patches.push({center:[cx,y,cz],normalY,points});
- }
- if(removeTriangles.length!==128)throw Error(`${profile}: unexpected hinge-bore topology (${removeTriangles.length})`);
- result.profiles[profile]={bodyId,lidId,envelope,origin,axis:axis.toArray(),normal:normal.toArray(),positions,index:Array.from(body.index),removeTriangles,patches};
- console.log(`${profile}: ${positions.length/3} CAD vertices, ${body.index.length/3} triangles, ${removeTriangles.length} bore triangles replaced`);
+ const centerX=profile==='lower'?132.75:-132.75;
+ const hingeFaces=[-80,-44.25,44.25,80].map(y=>({center:[centerX,y,27.25],boltCircleRadius:8.5,holeRadius:2.1,holeCount:6}));
+ result.profiles[profile]={bodyId,lidId,envelope,origin,axis:axis.toArray(),normal:normal.toArray(),positions,index:Array.from(body.index),hingeFaces};
+ console.log(`${profile}: ${positions.length/3} unmodified CAD vertices, ${body.index.length/3} original triangles, four six-hole interface faces`);
 }
 fs.writeFileSync('src/data/shell-bodies.json',JSON.stringify(result));

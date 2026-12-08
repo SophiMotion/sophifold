@@ -5,21 +5,31 @@ import bodies from '../src/data/shell-bodies.json' with {type:'json'};
 import lids from '../src/data/shell-lids.json' with {type:'json'};
 import {shellDefaults,normalizeShell,createShellGeometry} from '../src/shell-design.js';
 
-test('both default bodies retain the original CAD vertices and all non-bore triangles',()=>{
+test('both default bodies retain every original CAD vertex and triangle',()=>{
  for(const profile of ['lower','upper']){
   const ref=bodies.profiles[profile],assembly=createShellGeometry(shellDefaults[profile],profile),body=assembly.body.getObjectByName('body-cad');
   assert.ok(body,'use the CAD body, not a procedural substitute');const pos=body.geometry.attributes.position.array;
   assert.ok(pos.length>=ref.positions.length);
   for(let i=0;i<ref.positions.length;i++)assert.ok(Math.abs(pos[i]-ref.positions[i])<.001,`${profile} vertex ${i}`);
-  const expected=ref.index.filter((_,i)=>!ref.removeTriangles.includes(Math.floor(i/3))),actual=body.geometry.index.array;
-  assert.deepEqual(Array.from(actual.slice(0,expected.length)),expected);
+  assert.deepEqual(Array.from(body.geometry.index.array),ref.index);
+  assert.equal(pos.length,ref.positions.length);
  }
 });
-test('the requested hinge-bore closure fills only the two side-wall openings',()=>{
+test('original circular counterbores remain open on both sides of each shell',()=>{
  for(const profile of ['lower','upper']){
   const assembly=createShellGeometry(shellDefaults[profile],profile);assembly.group.updateMatrixWorld(true);
   const cx=profile==='lower'?132.75:-132.75;
-  for(const sign of [-1,1]){const ray=new T.Raycaster(new T.Vector3(cx,200*sign,27.25),new T.Vector3(0,-sign,0)),hit=ray.intersectObject(assembly.body,true)[0];assert.ok(hit);assert.ok(Math.abs(hit.point.y-sign*105)<.001);}
+  for(const sign of [-1,1]){const ray=new T.Raycaster(new T.Vector3(cx,106*sign,27.25),new T.Vector3(0,-sign,0),0,25.9);assert.equal(ray.intersectObject(assembly.body,true).length,0,'the 30 mm counterbore must not be filled by a cap');}
+ }
+});
+test('all four hinge-interface faces have six unobstructed CAD holes on each shell',()=>{
+ for(const profile of ['lower','upper']){
+  const assembly=createShellGeometry(shellDefaults[profile],profile);assembly.group.updateMatrixWorld(true);const cx=profile==='lower'?132.75:-132.75;
+  for(const [face,normal] of [[-80,-1],[-44.25,1],[44.25,-1],[80,1]])for(let i=0;i<6;i++){
+   const angle=i*Math.PI/3,x=cx+8.5*Math.cos(angle),z=27.25+8.5*Math.sin(angle);
+   const ray=new T.Raycaster(new T.Vector3(x,face+normal*.1,z),new T.Vector3(0,-normal,0),0,35.85);
+   assert.equal(ray.intersectObject(assembly.body,true).length,0,`${profile}: face ${face}, hole ${i+1} is blocked`);
+  }
  }
 });
 test('CAD body dimensions respond without losing the detailed source mesh or creating invalid triangles',()=>{

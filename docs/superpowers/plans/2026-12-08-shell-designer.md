@@ -19,3 +19,8 @@ Verification: 390-pixel mobile layout, English/Chinese labels, live dimensions, 
 Replace the procedural tray with the actual lower/upper source meshes (parts 75/77), retaining all CAD vertices, ribs, bosses, lid seats and cut-outs at default settings. Keep the intentional hinge-bore closure by replacing only cylinder wall triangles with caps on their original rims. Bodies and lids use shared CAD-relative transforms. Wall allowance starts at zero above the varied source wall profile; lid length and extra edge clearance replace the old uniform-wall/hinge-spacing assumptions. Existing saved designs migrate to version 3.
 
 Resize triangles are split at transform boundaries before deformation, preserving surface orientation. Default geometry keeps original triangulation outside the deliberate bore edit. Checks cover exact source vertices and triangles, bore closure, dimensions, body/lid seat alignment, thin-face orientation, saved-design migration, and a rendered camera with finite bounds.
+
+
+## Correction: complete hinge interfaces
+
+User clarified that both shells must show the circular opening and six small holes at all four interface faces. Remove the prior bore-filling edit entirely: every default CAD vertex and triangle is retained. Regeneration now includes four hinge-face descriptors per profile; regression rays verify both open counterbores and all 24 small-hole passages per shell. Export edits is empty and the site copy describes the complete original CAD.

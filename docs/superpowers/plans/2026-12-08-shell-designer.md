@@ -24,3 +24,8 @@ Resize triangles are split at transform boundaries before deformation, preservin
 ## Correction: complete hinge interfaces
 
 User clarified that both shells must show the circular opening and six small holes at all four interface faces. Remove the prior bore-filling edit entirely: every default CAD vertex and triangle is retained. Regeneration now includes four hinge-face descriptors per profile; regression rays verify both open counterbores and all 24 small-hole passages per shell. Export edits is empty and the site copy describes the complete original CAD.
+
+
+## Correction: shape-preserving length
+
+Length must extend/shorten only feature-free straight spans. Derive spans from the source CAD, protecting surfaces with a longitudinal normal component and a 0.5 mm margin. Distribute length changes through those spans while translating end geometry, rounded profiles, holes and mounting details intact. Leave at least 2 mm of every straight span when shortening; limits are profile-specific. Link lid length to body length (original 100 mm difference), retain original lid offset, and remove the independent lid-length slider. Shared mapping keeps the body and lid seated. Saved parameters migrate to version 4; exports record straight-sections-only mode. Tests assert rigid translation of feature triangles and exact body/lid envelope changes.

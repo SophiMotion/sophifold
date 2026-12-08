@@ -7,20 +7,28 @@ export const shellDefaults=Object.freeze({
  lower:Object.freeze({length:320,width:210,height:54.5,wallAllowance:0,lidLength:220,mountHole:4.5,clearance:0}),
  upper:Object.freeze({length:320,width:210,height:54.5,wallAllowance:0,lidLength:220,mountHole:4.5,clearance:0})
 });
-export const shellLimits={length:[240,500,1],width:[120,300,1],height:[40,100,.5],wallAllowance:[0,2,.1],lidLength:[85,415,.5],mountHole:[2,4.5,.1],clearance:[0,1.6,.1]};
+export const shellLimits={length:[240,500,1],width:[120,300,1],height:[40,100,.5],wallAllowance:[0,2,.1],mountHole:[2,4.5,.1],clearance:[0,1.6,.1]};
 const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
 const bodyCutCache=new Map();
+const lidCutCache=new Map();
+export function minimumShellLength(profile='lower'){return Math.max(240,Math.ceil(320-bodyReference.profiles[profile].lengthStretchRegions.reduce((sum,[a,b])=>sum+b-a-2,0)));}
+function lengthOffset(x,p,profile){
+ const bands=bodyReference.profiles[profile].lengthStretchRegions,total=bands.reduce((s,[a,b])=>s+b-a-2,0);let weight=0;
+ for(const [a,b] of bands){if(x>=b)weight+=b-a-2;else{if(x>a)weight+=(b-a-2)*(x-a)/(b-a);break;}}
+ return (p.length-320)*(weight/total-.5);
+}
 export function normalizeShell(input={},defaults=shellDefaults.lower){
  if(!input||typeof input!=='object')input={};
  const p={};for(const [key,[min,max]] of Object.entries(shellLimits)){const v=Number(input[key]??defaults[key]);p[key]=clamp(Number.isFinite(v)?v:defaults[key],min,max);}
- p.lidLength=Math.min(p.lidLength,p.length-p.height-45);
+ p.length=Math.max(p.length,minimumShellLength(defaults===shellDefaults.upper?'upper':'lower'));
+ p.lidLength=p.length-100;
  return p;
 }
 export function restoreShellDesigns(saved){
  const result={};
  for(const profile of ['lower','upper']){
   const raw=(saved?.profiles||saved)?.[profile]||{},values={...raw};
-  if(saved?.version!==3){
+  if(![3,4].includes(saved?.version)){
    values.wallAllowance=raw.wallAllowance??Math.max(0,(raw.wall??3)-3);
    values.lidLength=raw.lidLength??(raw.hingeSpacing??265)-45;
    values.clearance=Math.max(0,(raw.clearance??.4)-.4);
@@ -30,8 +38,8 @@ export function restoreShellDesigns(saved){
  }
  return result;
 }
-export function shellMeasurements(p){return {lidLength:p.lidLength-2*p.clearance,lidWidth:p.width-10-2*p.wallAllowance-2*p.clearance,lidOffset:Math.min(25*p.length/320,(p.length-p.lidLength)/2-15)};}
-export function parameterDocument(profile,parameters){const selected=profile==='upper'?'upper':'lower',ref=bodyReference.profiles[selected];return {version:2,product:'Sophifold',type:'cad-shell-size-study',profile:selected,units:'mm',cadSourceHash:bodyReference.sourceHash,sourceParts:{body:ref.bodyId,lid:ref.lidId},edits:[],lidThickness:5,parameters:normalizeShell(parameters,shellDefaults[selected])};}
+export function shellMeasurements(p){return {lidLength:p.lidLength-2*p.clearance,lidWidth:p.width-10-2*p.wallAllowance-2*p.clearance,lidOffset:25};}
+export function parameterDocument(profile,parameters){const selected=profile==='upper'?'upper':'lower',ref=bodyReference.profiles[selected];return {version:3,product:'Sophifold',type:'cad-shell-size-study',lengthMode:'straight-sections-only',profile:selected,units:'mm',cadSourceHash:bodyReference.sourceHash,sourceParts:{body:ref.bodyId,lid:ref.lidId},edits:[],lidThickness:5,parameters:normalizeShell(parameters,shellDefaults[selected])};}
 // Move the end feature bands without scaling their chamfers or service notches.
 const stretch=(v,oldHalf,newHalf,band=20)=>Math.sign(v)*(Math.abs(v)>=oldHalf-band?Math.abs(v)+newHalf-oldHalf:Math.abs(v)*(newHalf-band)/(oldHalf-band));
 function interpolate(value,source,target){let i=0;while(i<source.length-2&&value>source[i+1])i++;return target[i]+(value-source[i])*(target[i+1]-target[i])/(source[i+1]-source[i]);}
@@ -39,9 +47,9 @@ const panelStretchX=(value,half)=>{const center=stretch(30,110,half);return inte
 const panelStretchY=(value,half)=>Math.sign(value)*interpolate(Math.abs(value),[0,25,80,100],[0,25,half-20,half]);
 function mappings(p,profile){
  const ref=lidReference.profiles[profile],m=shellMeasurements(p),cx=(ref.bounds[0]+ref.bounds[3])/2,offset=Math.sign(cx)*m.lidOffset;
- const panelX=x=>offset+panelStretchX(x-cx,p.lidLength/2);
+ const panelX=x=>x+lengthOffset(x,p,profile);
  const panelY=y=>panelStretchY(y,(p.width-10-2*p.wallAllowance)/2);
- const bodyX=x=>x<cx-110?-p.length/2+(x+160)*(offset-p.lidLength/2+p.length/2)/(cx-110+160):x>cx+110?offset+p.lidLength/2+(x-cx-110)*(p.length/2-offset-p.lidLength/2)/(160-cx-110):panelX(x);
+ const bodyX=panelX;
  const sideY=y=>Math.abs(y)>=103?Math.sign(y)*(p.width/2-(105-Math.abs(y))*(2+p.wallAllowance)/2):stretch(y,103,p.width/2-2-p.wallAllowance,18);
  const bodyZ=z=>z<=6?z*(6+p.wallAllowance)/6:z>=49.5?p.height-54.5+z:6+p.wallAllowance+(z-6)*(p.height-11-p.wallAllowance)/43.5;
  const holes=[-30,30].flatMap(x=>[-95,95].map(y=>[cx+x,y]));
@@ -50,19 +58,23 @@ function mappings(p,profile){
  return {ref,m,cx,offset,panelX,panelY,bodyX,sideY,bodyZ,findHole,notch};
 }
 export function createCadLid(p,profile='lower'){
- const {ref,m,cx,offset,findHole,notch}=mappings(p,profile),vertices=new Float32Array(ref.positions.length);
- const mapX=x=>offset+panelStretchX(x-cx,m.lidLength/2),mapY=y=>panelStretchY(y,m.lidWidth/2);
+ const {ref,m,cx,offset,findHole}=mappings(p,profile);let raw=ref.positions,indices=ref.index;
+ if(['length','width','wallAllowance','clearance'].some(key=>p[key]!==shellDefaults[profile][key])){
+  let cut=lidCutCache.get(profile);if(!cut){const planes=[...bodyReference.profiles[profile].lengthStretchRegions.flatMap(([a,b])=>[[0,a],[0,b]]),...[-110,-90,-35,-25,25,35,90,110].map(x=>[0,cx+x]),...[-80,-25,0,25,80].map(y=>[1,y])];cut=cutCadTriangles(raw,indices,planes);lidCutCache.set(profile,cut);}raw=cut.positions;indices=cut.index;
+ }
+ const vertices=new Float32Array(raw.length);
+ const mapX=x=>offset+panelStretchX(x-cx,110-p.clearance)+lengthOffset(x,p,profile),mapY=y=>panelStretchY(y,m.lidWidth/2);
  for(let i=0;i<vertices.length;i+=3){
-  const [x,y,z]=ref.positions.slice(i,i+3),hole=findHole(x,y);let nx=mapX(x),ny=mapY(y);
+  const [x,y,z]=raw.slice(i,i+3),hole=findHole(x,y);let nx=mapX(x),ny=mapY(y);
   if(hole){const dx=x-hole[0],dy=y-hole[1],r=Math.hypot(dx,dy),newRadius=r+(p.mountHole-4.5)/2;nx=mapX(hole[0])+dx*newRadius/r;ny=mapY(hole[1])+dy*newRadius/r;}
   vertices[i]=nx;vertices[i+1]=ny;vertices[i+2]=z+p.height-ref.envelope[2];
  }
- const geometry=new T.BufferGeometry();geometry.setAttribute('position',new T.BufferAttribute(vertices,3));geometry.setIndex(ref.index);geometry.computeVertexNormals();return geometry;
+ const geometry=new T.BufferGeometry();geometry.setAttribute('position',new T.BufferAttribute(vertices,3));geometry.setIndex(indices);geometry.computeVertexNormals();return geometry;
 }
 export function createCadBody(p,profile='lower'){
  const ref=bodyReference.profiles[profile],map=mappings(p,profile);let raw=[...ref.positions],indices=[...ref.index];
  if(['length','width','height','wallAllowance','lidLength'].some(key=>p[key]!==shellDefaults[profile][key])){
-  const planes=[...[-130,-110,-90,-35,-25,25,35,90,110,130].map(x=>[0,map.cx+x]),...[-103,-85,-80,-25,0,25,80,85,103].map(y=>[1,y]),...[6,11,41.5,49.5].map(z=>[2,z])];
+  const planes=[...ref.lengthStretchRegions.flatMap(([a,b])=>[[0,a],[0,b]]),...[-130,-110,-90,-35,-25,25,35,90,110,130].map(x=>[0,map.cx+x]),...[-103,-85,-80,-25,0,25,80,85,103].map(y=>[1,y]),...[6,11,41.5,49.5].map(z=>[2,z])];
   let cut=bodyCutCache.get(profile);if(!cut){cut=cutCadTriangles(raw,indices,planes);bodyCutCache.set(profile,cut);}raw=cut.positions;indices=cut.index;
  }
  const vertices=new Float32Array(raw.length);

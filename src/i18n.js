@@ -65,3 +65,6 @@ Object.assign(translations.zh,{
  assemblyMode:'装配模型',shellDesigner:'外壳设计',shellLoading:'正在准备外壳设计器…',shellError:'外壳设计器需要支持 WebGL 的浏览器，请尝试刷新页面。',shellProfile:'外壳类型',shellLower:'下段外壳',shellUpper:'上段外壳',shellDimensions:'尺寸与接口',shellReset:'还原 CAD',shellDownload:'保存参数',shellSaved:'上下段外壳的设计分别保存在当前浏览器中。',shellLive:'实时参数化设计',shellConcept:'原始 CAD 壳体与盖板',shellFit:'适应视图',shellShowLid:'显示盖板',shellLidLift:'盖板分离距离',shellCavity:'CAD 盖板尺寸',shellHingeCenters:'铰链中心距',shellLidFit:'额外边缘间隙',shellOrbit:'拖动旋转 · 滚动缩放',shellNote:'默认尺寸还原完整 CAD 壳体与盖板，包括铰链圆孔和六孔安装结构。尺寸变化为网格预览，制造前请在 CAD 中确认接口、壁厚细节及强度。',shellAdjusted:'已联动调整相关尺寸，使孔和壁厚保持在外壳范围内。',shellCanvasLabel:'参数化外壳预览。拖动旋转，滚动缩放。',
  shellParam_length:'长度',shellParam_width:'宽度',shellParam_height:'高度',shellParam_wallAllowance:'壁厚增量',shellParam_lidLength:'盖板长度',shellWallProfile:'CAD 原始壁厚增量',shellParam_mountHole:'盖板安装孔径 Ø',shellParam_clearance:'盖板额外间隙'
 });
+
+Object.assign(translations.en,{shellLengthHint:'Straight sections only. Ends and holes keep their shape; the lid length follows automatically.'});
+Object.assign(translations.zh,{shellLengthHint:'仅调整直线段长度，端部和孔的形状保持不变；盖板长度自动联动。'});

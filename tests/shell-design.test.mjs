@@ -7,7 +7,7 @@ test('shell constraints keep the wall and lid opening valid at extreme inputs',(
  for(const input of [{},{length:240,height:100,wallAllowance:8,lidLength:500,bore:50},{length:500,width:120,height:40,wallAllowance:8,bore:45},{length:NaN,width:Infinity,wallAllowance:-20}]){
   const p=normalizeShell(input),m=shellMeasurements(p);
   assert.ok(Object.values(p).every(Number.isFinite));
-  assert.ok(p.lidLength<=p.length-p.height-45);
+  assert.ok(p.lidLength===p.length-100);
   assert.ok(!Object.hasOwn(p,'bore'));
   assert.ok(m.lidLength>0&&m.lidWidth>0);
  }
@@ -26,7 +26,7 @@ test('lid clearance adjusts the CAD lid outline without changing the body envelo
  assert.ok(bounds(a.lid).x>bounds(b.lid).x);assert.ok(bounds(a.lid).y>bounds(b.lid).y);
 });
 test('parameter export is versioned, millimeter-based and contains normalized design values',()=>{
- const d=parameterDocument('upper',{length:350,wallAllowance:1});assert.equal(d.units,'mm');assert.equal(d.profile,'upper');assert.equal(d.version,2);assert.equal(d.parameters.length,350);assert.equal(d.parameters.wallAllowance,1);assert.ok(!JSON.stringify(d).includes('NaN'));
+ const d=parameterDocument('upper',{length:350,wallAllowance:1});assert.equal(d.units,'mm');assert.equal(d.profile,'upper');assert.equal(d.version,3);assert.equal(d.parameters.length,350);assert.equal(d.parameters.wallAllowance,1);assert.ok(!JSON.stringify(d).includes('NaN'));
 });
 
 test('default lower and upper lids preserve every original CAD vertex, cut-out and countersink',()=>{
@@ -44,6 +44,6 @@ test('the shortest lid keeps the four countersinks separate at maximum clearance
 
 test('existing saved designs migrate to CAD-relative wall and lid controls',()=>{
  const result=restoreShellDesigns({version:2,profiles:{lower:{length:400,width:250,height:60,wall:4,hingeSpacing:300,mountHole:4,clearance:.7}}});
- assert.equal(result.lower.length,400);assert.equal(result.lower.wallAllowance,1);assert.equal(result.lower.lidLength,255);assert.ok(Math.abs(result.lower.clearance-.3)<1e-8);assert.equal(result.upper.wallAllowance,0);
- const roundTrip=restoreShellDesigns({version:3,profiles:result});assert.deepEqual(roundTrip,result);
+ assert.equal(result.lower.length,400);assert.equal(result.lower.wallAllowance,1);assert.equal(result.lower.lidLength,300);assert.ok(Math.abs(result.lower.clearance-.3)<1e-8);assert.equal(result.upper.wallAllowance,0);
+ const roundTrip=restoreShellDesigns({version:4,profiles:result});assert.deepEqual(roundTrip,result);
 });

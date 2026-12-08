@@ -40,3 +40,7 @@ Length must extend/shorten only feature-free straight spans. Derive spans from t
 
 ## Connected feature height correction
 The previous vertex-level height weights bent originally horizontal slot floors/ceilings: lower CAD faces at Z12 and Z20 and upper faces at Z53 acquired mixed translations. Closed-edge validation did not detect this distortion. Group connected rigid CAD faces through shared geometric seam vertices, anchor each group to its contacting rounded half, and translate every face in the feature together. Vertical connecting surfaces may extend; default CAD geometry stays exact. Regress flat-face planarity in addition to radius, open-hole and manifold checks; revalidate STEP export against the corrected preview.
+
+
+## Height shading seam correction
+A global vertex lookup in height reconstruction merged coincident vertices from different CAD faces. Recomputing normals then averaged planar caps and curved mantles across sharp CAD seams, creating rippled/dented lighting despite identical surface coordinates. Keep the reconstruction cache local to each original CAD face, while retaining geometric seam coordinates for solid/STEP validation. Regress planar hinge-face normals at 54.5, 59.5 and 100 mm; visually inspect angled views at the edited heights.

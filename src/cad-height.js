@@ -42,11 +42,13 @@ function buildHeightMesh(ref,delta){
  }
  const baseWeight=p=>arc(p)?(p[2]>mid+1e-5?1:0):(overrides.get(key(p))??weight(p[2]));
  for(let i=0;i<count;i++)positions[i*3+2]+=delta*baseWeight(raw.slice(i*3,i*3+3));
- const lookup=new Map();for(let i=0;i<count;i++)lookup.set(key(raw.slice(i*3,i*3+3))+':'+baseWeight(raw.slice(i*3,i*3+3)),i);
- const vertex=(p,w=baseWeight(p))=>{const k=key(p)+':'+w;if(!lookup.has(k)){lookup.set(k,positions.length/3);raw.push(...p);positions.push(p[0],p[1],p[2]+delta*w);}return lookup.get(k);};
  const out=[];
  for(const face of descriptors){
   const {triangles,rounded,normal,axis,planar}=face;
+  // Shared coordinates are physical seams, but different CAD faces must retain
+  // separate vertices so computed normals cannot round over their sharp edges.
+  const lookup=new Map();for(const id of face.ids){const p=raw.slice(id*3,id*3+3);lookup.set(key(p)+':'+baseWeight(p),id);}
+  const vertex=(p,w=baseWeight(p))=>{const k=key(p)+':'+w;if(!lookup.has(k)){lookup.set(k,positions.length/3);raw.push(...p);positions.push(p[0],p[1],p[2]+delta*w);}return lookup.get(k);};
   if(rounded){
    for(const tri of triangles){const poly=tri.map(i=>raw.slice(i*3,i*3+3)),lo=[],hi=[];
     for(let i=0;i<3;i++){const a=poly[i],b=poly[(i+1)%3],da=a[2]-mid,db=b[2]-mid;if(da<=1e-6)lo.push(a);if(da>=-1e-6)hi.push(a);if(da*db<-1e-12){const t=da/(da-db),p=a.map((v,k)=>v+(b[k]-v)*t);p[2]=mid;lo.push(p);hi.push(p);}}

@@ -13,7 +13,7 @@ const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
 const bodyCutCache=new Map();
 const lidCutCache=new Map();
 export function minimumShellLength(profile='lower'){return Math.max(240,Math.ceil(320-bodyReference.profiles[profile].lengthStretchRegions.reduce((sum,[a,b])=>sum+b-a-2,0)));}
-export function minimumShellWidth(profile='lower'){const bands=bodyReference.profiles[profile].widthStretchRegions;return Math.ceil(210-2*Math.min(...[-1,1].map(sign=>bands.filter(([a,b])=>sign<0?b<0:a>0).reduce((sum,[a,b])=>sum+b-a-2,0))));}
+export function minimumShellWidth(profile='lower'){const bands=bodyReference.profiles[profile].widthStretchRegions;return Math.max(205,Math.ceil(210-2*Math.min(...[-1,1].map(sign=>bands.filter(([a,b])=>sign<0?b<0:a>0).reduce((sum,[a,b])=>sum+b-a-2,0)))));}
 function dimensionOffset(x,delta,bands){
  const total=bands.reduce((s,[a,b])=>s+b-a-2,0);let weight=0;
  for(const [a,b] of bands){if(x>=b)weight+=b-a-2;else{if(x>a)weight+=(b-a-2)*(x-a)/(b-a);break;}}
@@ -21,6 +21,14 @@ function dimensionOffset(x,delta,bands){
 }
 const lengthOffset=(x,p,profile)=>dimensionOffset(x,p.length-320,bodyReference.profiles[profile].lengthStretchRegions);
 const widthOffset=(y,p,profile)=>{if(!y)return 0;const bands=bodyReference.profiles[profile].widthStretchRegions.filter(([a,b])=>y<0?b<0:a>0).map(([a,b])=>y<0?[-b,-a]:[a,b]).sort((a,b)=>a[0]-b[0]);return Math.sign(y)*(dimensionOffset(Math.abs(y),p.width-210,bands)+(p.width-210)/2)/2;};
+// Keep each hinge lug (including the complete six-hole bore length) rigid.
+// Blend into the existing width map through the feature-free X transition and
+// the space between the fixed central recess and the hinge's inner face.
+function hingeWidthCorrection(x,y,p,profile){
+ const sign=profile==='lower'?1:-1,bands=bodyReference.profiles[profile].lengthStretchRegions.filter(([a,b])=>sign>0?a>0:b<0).map(([a,b])=>sign>0?[a,b]:[-b,-a]),[start,end]=bands.sort((a,b)=>b[1]-a[1])[0];
+ const influence=clamp((x*sign-start)/(end-start),0,1)*clamp((Math.abs(y)-34.6)/(39.25-34.6),0,1);
+ return influence*(Math.sign(y)*(p.width-210)/2-widthOffset(y,p,profile));
+}
 export function normalizeShell(input={},defaults=shellDefaults.lower){
  if(!input||typeof input!=='object')input={};
  const p={};for(const [key,[min,max]] of Object.entries(shellLimits)){const v=Number(input[key]??defaults[key]);p[key]=clamp(Number.isFinite(v)?v:defaults[key],min,max);}
@@ -66,13 +74,13 @@ function mappings(p,profile){
 export function createCadLid(p,profile='lower'){
  const {ref,m,cx,offset,findHole}=mappings(p,profile);let raw=ref.positions,indices=ref.index;
  if(['length','width','wallAllowance','clearance'].some(key=>p[key]!==shellDefaults[profile][key])){
-  let cut=lidCutCache.get(profile);if(!cut){const planes=[...bodyReference.profiles[profile].lengthStretchRegions.flatMap(([a,b])=>[[0,a],[0,b]]),...[-110,-90,-35,-25,25,35,90,110].map(x=>[0,cx+x]),...bodyReference.profiles[profile].widthStretchRegions.flatMap(([a,b])=>[[1,a],[1,b]]),...[-80,-25,0,25,80].map(y=>[1,y])];cut=cutCadTriangles(raw,indices,planes);lidCutCache.set(profile,cut);}raw=cut.positions;indices=cut.index;
+  let cut=lidCutCache.get(profile);if(!cut){const planes=[...bodyReference.profiles[profile].lengthStretchRegions.flatMap(([a,b])=>[[0,a],[0,b]]),...[-110,-90,-35,-25,25,35,90,110].map(x=>[0,cx+x]),...bodyReference.profiles[profile].widthStretchRegions.flatMap(([a,b])=>[[1,a],[1,b]]),...[-80,-44.25,-39.25,-34.6,-25,0,25,34.6,39.25,44.25,80].map(y=>[1,y])];cut=cutCadTriangles(raw,indices,planes);lidCutCache.set(profile,cut);}raw=cut.positions;indices=cut.index;
  }
  const vertices=new Float32Array(raw.length);
  const mapX=x=>offset+panelStretchX(x-cx,110-p.clearance)+lengthOffset(x,p,profile),mapY=y=>panelStretchY(y,(200-2*p.wallAllowance-2*p.clearance)/2)+widthOffset(y,p,profile);
  for(let i=0;i<vertices.length;i+=3){
-  const [x,y,z]=raw.slice(i,i+3),hole=findHole(x,y);let nx=mapX(x),ny=mapY(y);
-  if(hole){const dx=x-hole[0],dy=y-hole[1],r=Math.hypot(dx,dy),newRadius=r+(p.mountHole-4.5)/2;nx=mapX(hole[0])+dx*newRadius/r;ny=mapY(hole[1])+dy*newRadius/r;}
+  const [x,y,z]=raw.slice(i,i+3),hole=findHole(x,y);let nx=mapX(x),ny=mapY(y)+hingeWidthCorrection(x,y,p,profile);
+  if(hole){const dx=x-hole[0],dy=y-hole[1],r=Math.hypot(dx,dy),newRadius=r+(p.mountHole-4.5)/2;nx=mapX(hole[0])+dx*newRadius/r;ny=mapY(hole[1])+hingeWidthCorrection(hole[0],hole[1],p,profile)+dy*newRadius/r;}
   vertices[i]=nx;vertices[i+1]=ny;vertices[i+2]=z+p.height-ref.envelope[2];
  }
  const geometry=new T.BufferGeometry();geometry.setAttribute('position',new T.BufferAttribute(vertices,3));geometry.setIndex(indices);geometry.computeVertexNormals();return geometry;
@@ -80,7 +88,7 @@ export function createCadLid(p,profile='lower'){
 export function createCadBody(p,profile='lower'){
  const ref=bodyReference.profiles[profile],map=mappings(p,profile);const heightMesh=extendCadHeight(ref,p.height-54.5);let raw=[...heightMesh.positions],indices=[...heightMesh.index];
  if(['length','width','wallAllowance'].some(key=>p[key]!==shellDefaults[profile][key])){
-  const planes=[...ref.lengthStretchRegions.flatMap(([a,b])=>[[0,a],[0,b]]),...ref.widthStretchRegions.flatMap(([a,b])=>[[1,a],[1,b]])];
+  const planes=[...ref.lengthStretchRegions.flatMap(([a,b])=>[[0,a],[0,b]]),...ref.widthStretchRegions.flatMap(([a,b])=>[[1,a],[1,b]]),...[-44.25,-39.25,-34.6,34.6,39.25,44.25].map(y=>[1,y])];
   if(p.wallAllowance)planes.push(...[-130,-110,-90,-35,-25,25,35,90,110,130].map(x=>[0,map.cx+x]),...[-103,-85,-80,-25,0,25,80,85,103].map(y=>[1,y]),...[6,11,41.5,49.5].map(z=>[2,z]));
   const cacheKey=profile+':'+p.height+':'+Boolean(p.wallAllowance);let cut=bodyCutCache.get(cacheKey);if(!cut){cut=cutCadTriangles(raw,indices,planes);bodyCutCache.set(cacheKey,cut);if(bodyCutCache.size>4)bodyCutCache.delete(bodyCutCache.keys().next().value);}raw=cut.positions;indices=cut.index;
  }
@@ -89,9 +97,10 @@ export function createCadBody(p,profile='lower'){
   const [x,y,z]=raw.slice(i,i+3);let nx=map.bodyX(x),ny=map.sideY(y);
   const weight=clamp((z-11)/(p.height-24),0,1)*(1-clamp((Math.abs(x-map.cx)-110)/20,0,1));
   ny+=(map.panelY(y)-ny)*weight;
-  const fixedRecess=x*(profile==='lower'?-1:1)>=114.49&&Math.abs(y)<=34.11&&z>=24.49+p.height-54.5;
-  if(fixedRecess)ny=y+widthOffset(y,p,profile);
-  vertices[i]=nx;vertices[i+1]=ny;vertices[i+2]=fixedRecess?z:map.bodyZ(z);
+  const recessInfluence=clamp((x*(profile==='lower'?-1:1)-90)/22.5,0,1)*(1-clamp((Math.abs(y)-34.1)/(39.25-34.1),0,1))*clamp((z-8)/(24.5+p.height-54.5-8),0,1);
+  ny+=recessInfluence*(y+widthOffset(y,p,profile)-ny);
+  ny+=hingeWidthCorrection(x,y,p,profile);
+  const nz=map.bodyZ(z);vertices[i]=nx;vertices[i+1]=ny;vertices[i+2]=nz+recessInfluence*(z-nz);
  }
  const geometry=new T.BufferGeometry();geometry.setAttribute('position',new T.BufferAttribute(vertices,3));geometry.setIndex(indices);geometry.computeVertexNormals();geometry.userData.referencePositions=raw;return geometry;
 }

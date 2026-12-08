@@ -1,3 +1,4 @@
+import {planarStepFaces} from './step-planar-faces.js';
 import {createShellGeometry,disposeShell,shellDefaults,normalizeShell} from './shell-design.js';
 
 export const stepTolerance=.001; // mm; welding tolerance, not a change to the preview.
@@ -43,12 +44,22 @@ export function shellStepDocument(profile,parameters){
  const selected=profile==='upper'?'upper':'lower',p=normalizeShell(parameters,shellDefaults[selected]),assembly=createShellGeometry(p,selected);
  try{
   const parts=[['Shell body',assembly.body.getObjectByName('body-cad')],['Lid',assembly.lid.getObjectByName('lid-cad')]].map(([name,mesh])=>({name,...prepareStepMesh({positions:mesh.geometry.attributes.position.array,index:Array.from(mesh.geometry.index.array)})}));
-  const lines=[],add=s=>{lines.push(`#${lines.length+1}=${s};`);return `#${lines.length}`;},list=ids=>`(${ids.join(',')})`,number=n=>{const s=Number(n.toFixed(6)).toString();return /[.eE]/.test(s)?s:s+'.';};
+  const lines=[],add=s=>{lines.push(`#${lines.length+1}=${s};`);return `#${lines.length}`;},list=ids=>`(${ids.join(',')})`,number=n=>n.toFixed(12).replace(/0+$/,'');
   const app=add("APPLICATION_CONTEXT('automotive design')");add(`APPLICATION_PROTOCOL_DEFINITION('international standard','automotive_design',2000,${app})`);
   const pc=add(`PRODUCT_CONTEXT('',${app},'mechanical')`),product=add(`PRODUCT('Sophifold ${selected}','Sophifold ${selected}','Faceted CAD preview export',(${pc}))`),formation=add(`PRODUCT_DEFINITION_FORMATION('','',${product})`),dc=add(`PRODUCT_DEFINITION_CONTEXT('part definition',${app},'design')`),definition=add(`PRODUCT_DEFINITION('design','',${formation},${dc})`),shape=add(`PRODUCT_DEFINITION_SHAPE('','',${definition})`);
   const mm=add('(LENGTH_UNIT()NAMED_UNIT(*)SI_UNIT(.MILLI.,.METRE.))'),rad=add('(NAMED_UNIT(*)PLANE_ANGLE_UNIT()SI_UNIT($,.RADIAN.))'),sr=add('(NAMED_UNIT(*)SI_UNIT($,.STERADIAN.)SOLID_ANGLE_UNIT())'),unc=add(`UNCERTAINTY_MEASURE_WITH_UNIT(LENGTH_MEASURE(0.001),${mm},'distance_accuracy_value','')`),ctx=add(`(GEOMETRIC_REPRESENTATION_CONTEXT(3)GLOBAL_UNCERTAINTY_ASSIGNED_CONTEXT((${unc}))GLOBAL_UNIT_ASSIGNED_CONTEXT((${mm},${rad},${sr}))REPRESENTATION_CONTEXT('','3D'))`);
   const breps=[];
-  for(const part of parts){const points=part.vertices.map(p=>add(`CARTESIAN_POINT('',(${p.map(number).join(',')}))`));for(const solid of part.solids){const faces=solid.triangles.map(t=>{const loop=add(`POLY_LOOP('',${list(t.map(i=>points[i]))})`),bound=add(`FACE_OUTER_BOUND('',${loop},.T.)`);const v=t.map(i=>part.vertices[i]),normal=cross(sub(v[1],v[0]),sub(v[2],v[0])),length=Math.hypot(...normal),direction=add(`DIRECTION('',(${normal.map(n=>number(n/length)).join(',')}))`),axis=add(`AXIS2_PLACEMENT_3D('',${points[t[0]]},${direction},$)`),plane=add(`PLANE('',${axis})`);return add(`FACE_SURFACE('',(${bound}),${plane},.T.)`);}),shell=add(`CLOSED_SHELL('',${list(faces)})`);breps.push(add(`FACETED_BREP('${part.name}',${shell})`));}}
+  for(const part of parts){
+   const points=part.vertices.map(p=>add(`CARTESIAN_POINT('',(${p.map(number).join(',')}))`));
+   for(const solid of part.solids){
+    const faces=planarStepFaces(part.vertices,solid.triangles).map(({loops,normal})=>{
+     const bounds=loops.map((ids,i)=>{const loop=add(`POLY_LOOP('',${list(ids.map(id=>points[id]))})`);return add(`${i?'FACE_BOUND':'FACE_OUTER_BOUND'}('',${loop},.T.)`);});
+     const direction=add(`DIRECTION('',(${normal.map(number).join(',')}))`),ring=loops[0],tangent=ring.map((id,i)=>sub(part.vertices[ring[(i+1)%ring.length]],part.vertices[id])).sort((a,b)=>dot(b,b)-dot(a,a))[0],tangentLength=Math.hypot(...tangent),reference=add(`DIRECTION('',(${tangent.map(n=>number(n/tangentLength)).join(',')}))`),axis=add(`AXIS2_PLACEMENT_3D('',${points[ring[0]]},${direction},${reference})`),plane=add(`PLANE('',${axis})`);
+     return add(`FACE_SURFACE('',${list(bounds)},${plane},.T.)`);
+    });
+    const shell=add(`CLOSED_SHELL('',${list(faces)})`);breps.push(add(`FACETED_BREP('${part.name}',${shell})`));
+   }
+  }
   const representation=add(`FACETED_BREP_SHAPE_REPRESENTATION('',${list(breps)},${ctx})`);add(`SHAPE_DEFINITION_REPRESENTATION(${shape},${representation})`);
   const filename=`sophifold-${selected}-${p.length}x${p.width}x${p.height}mm.step`,text=`ISO-10303-21;\nHEADER;\nFILE_DESCRIPTION(('Sophifold adjusted shell and lid - faceted B-rep'),'2;1');\nFILE_NAME('${filename}','${new Date().toISOString()}',('SophiMotion'),('SophiMotion'),'Sophifold Shell Designer','Sophifold','');\nFILE_SCHEMA(('AUTOMOTIVE_DESIGN'));\nENDSEC;\nDATA;\n${lines.join('\n')}\nENDSEC;\nEND-ISO-10303-21;\n`;
   return {text,filename};

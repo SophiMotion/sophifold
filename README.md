@@ -61,3 +61,5 @@ Shell Designer → **Download STEP** exports the selected shell profile and its 
 STEP tests independently import default and resized exports with OpenCascade (`occt-import-js`) and verify body count, dimensions, and units; geometry preparation tests cover T-junctions, open-surface rejection and all exposed dimensional controls. STEP import in Fusion itself has not been exercised in automated tests.
 
 The top mounting recess retains its original CAD width (48.2 mm), length (30 mm) and depth from the lid seat (25 mm), including its mounting-hole arrangement. It follows the top of the shell and stays centered across width. Width changes occur outside the recess, and conservative profile-specific minimum widths prevent protected features colliding. Wall allowance does not intrude into this fixed interface.
+
+Width adjustments move the complete six-hole mounting sections outward without changing their axial dimensions: original six-hole bore length35.75mm and counterbore depth25mm remain unchanged by width edits. The extra width enters the connecting web between the fixed mounting sections and central interface; shortened widths are clamped before overlap.

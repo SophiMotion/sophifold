@@ -48,3 +48,9 @@ A global vertex lookup in height reconstruction merged coincident vertices from 
 
 ## Fixed mounting recess
 User selected keeping all original recess dimensions fixed: width48.2, length30, depth25 from seat49.5 to floor24.5. Anchor connected recess features and holes to the top rather than half-height; exempt this interface from wall allowance. Move width stretch bands outside protected Y±34.6 and distribute width evenly on both sides so the recess stays centered. Exclude CAD mantle numerical-normal noise (up to.011) when identifying straight Y spans, retaining real feature surfaces above.02. Stop before preserved bands overlap. Verify all source interface vertices retain a single rigid translation, CAD defaults/normals, lid seats and STEP roundtrip.
+
+
+## Six-hole mounting depth
+User requests six-hole bore depth remain unchanged when overall shell width changes. Preserve rigid axial translation of the complete hinge assembly (six-hole faces at|Y|44.25 and80; original depth35.75, with outer counterbore depth25). Blend to existing width map through the feature-free X transition and Y34.6..39.25 connecting web, apply matching mapping to lid, and split CAD triangles at boundaries. Clamp minimum upper width205mm to retain connecting material. Smooth the existing wall-allowance exemption around the fixed recess so newly inserted vertices cannot fold its boundary. Verify referenced and generated hinge vertices, fixedrecess, lidseat, shapes/normals, no inverted faces and STEP re-import.
+
+STEP readback also exposed empty tessellation from tiny split faces. Join adjacent coplanar triangles into planar CAD faces while retaining hole loops, validate all source vertices for coplanarity, and serialize coordinates and normal directions with twelve fixed decimal places and explicit plane axes. Require nonempty, finite re-imported meshes, correct dimensions and all six-hole openings.

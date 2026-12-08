@@ -44,3 +44,7 @@ The previous vertex-level height weights bent originally horizontal slot floors/
 
 ## Height shading seam correction
 A global vertex lookup in height reconstruction merged coincident vertices from different CAD faces. Recomputing normals then averaged planar caps and curved mantles across sharp CAD seams, creating rippled/dented lighting despite identical surface coordinates. Keep the reconstruction cache local to each original CAD face, while retaining geometric seam coordinates for solid/STEP validation. Regress planar hinge-face normals at 54.5, 59.5 and 100 mm; visually inspect angled views at the edited heights.
+
+
+## Fixed mounting recess
+User selected keeping all original recess dimensions fixed: width48.2, length30, depth25 from seat49.5 to floor24.5. Anchor connected recess features and holes to the top rather than half-height; exempt this interface from wall allowance. Move width stretch bands outside protected Y±34.6 and distribute width evenly on both sides so the recess stays centered. Exclude CAD mantle numerical-normal noise (up to.011) when identifying straight Y spans, retaining real feature surfaces above.02. Stop before preserved bands overlap. Verify all source interface vertices retain a single rigid translation, CAD defaults/normals, lid seats and STEP roundtrip.

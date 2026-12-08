@@ -37,7 +37,9 @@ function buildHeightMesh(ref,delta){
  for(const ids of features.values()){
   const points=ids.map(i=>raw.slice(i*3,i*3+3)),anchors=new Set(points.filter(p=>arc(p)&&Math.abs(p[2]-mid)>.001).map(p=>p[2]>mid?1:0));
   if(anchors.size>1)throw new Error('CAD feature spans both height anchors');
-  const w=anchors.size?[...anchors][0]:weight((Math.min(...points.map(p=>p[2]))+Math.max(...points.map(p=>p[2])))/2);
+  const recessSign=ref.bodyId===75?-1:1;
+  const topMountedRecess=points.some(p=>p[0]*recessSign>=114.49&&Math.abs(p[1])<=34.11&&p[2]>=24.49);
+  const w=topMountedRecess?1:anchors.size?[...anchors][0]:weight((Math.min(...points.map(p=>p[2]))+Math.max(...points.map(p=>p[2])))/2);
   for(const p of points)overrides.set(key(p),w);
  }
  const baseWeight=p=>arc(p)?(p[2]>mid+1e-5?1:0):(overrides.get(key(p))??weight(p[2]));

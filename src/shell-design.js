@@ -13,14 +13,14 @@ const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
 const bodyCutCache=new Map();
 const lidCutCache=new Map();
 export function minimumShellLength(profile='lower'){return Math.max(240,Math.ceil(320-bodyReference.profiles[profile].lengthStretchRegions.reduce((sum,[a,b])=>sum+b-a-2,0)));}
-export function minimumShellWidth(profile='lower'){return Math.ceil(210-bodyReference.profiles[profile].widthStretchRegions.reduce((sum,[a,b])=>sum+b-a-2,0));}
+export function minimumShellWidth(profile='lower'){const bands=bodyReference.profiles[profile].widthStretchRegions;return Math.ceil(210-2*Math.min(...[-1,1].map(sign=>bands.filter(([a,b])=>sign<0?b<0:a>0).reduce((sum,[a,b])=>sum+b-a-2,0))));}
 function dimensionOffset(x,delta,bands){
  const total=bands.reduce((s,[a,b])=>s+b-a-2,0);let weight=0;
  for(const [a,b] of bands){if(x>=b)weight+=b-a-2;else{if(x>a)weight+=(b-a-2)*(x-a)/(b-a);break;}}
  return delta*(weight/total-.5);
 }
 const lengthOffset=(x,p,profile)=>dimensionOffset(x,p.length-320,bodyReference.profiles[profile].lengthStretchRegions);
-const widthOffset=(y,p,profile)=>dimensionOffset(y,p.width-210,bodyReference.profiles[profile].widthStretchRegions);
+const widthOffset=(y,p,profile)=>{if(!y)return 0;const bands=bodyReference.profiles[profile].widthStretchRegions.filter(([a,b])=>y<0?b<0:a>0).map(([a,b])=>y<0?[-b,-a]:[a,b]).sort((a,b)=>a[0]-b[0]);return Math.sign(y)*(dimensionOffset(Math.abs(y),p.width-210,bands)+(p.width-210)/2)/2;};
 export function normalizeShell(input={},defaults=shellDefaults.lower){
  if(!input||typeof input!=='object')input={};
  const p={};for(const [key,[min,max]] of Object.entries(shellLimits)){const v=Number(input[key]??defaults[key]);p[key]=clamp(Number.isFinite(v)?v:defaults[key],min,max);}
@@ -89,7 +89,9 @@ export function createCadBody(p,profile='lower'){
   const [x,y,z]=raw.slice(i,i+3);let nx=map.bodyX(x),ny=map.sideY(y);
   const weight=clamp((z-11)/(p.height-24),0,1)*(1-clamp((Math.abs(x-map.cx)-110)/20,0,1));
   ny+=(map.panelY(y)-ny)*weight;
-  vertices[i]=nx;vertices[i+1]=ny;vertices[i+2]=map.bodyZ(z);
+  const fixedRecess=x*(profile==='lower'?-1:1)>=114.49&&Math.abs(y)<=34.11&&z>=24.49+p.height-54.5;
+  if(fixedRecess)ny=y+widthOffset(y,p,profile);
+  vertices[i]=nx;vertices[i+1]=ny;vertices[i+2]=fixedRecess?z:map.bodyZ(z);
  }
  const geometry=new T.BufferGeometry();geometry.setAttribute('position',new T.BufferAttribute(vertices,3));geometry.setIndex(indices);geometry.computeVertexNormals();geometry.userData.referencePositions=raw;return geometry;
 }

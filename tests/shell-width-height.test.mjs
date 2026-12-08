@@ -1,11 +1,11 @@
-﻿import test from 'node:test';import assert from 'node:assert/strict';import * as T from 'three';
+import test from 'node:test';import assert from 'node:assert/strict';import * as T from 'three';
 import bodies from '../src/data/shell-bodies.json' with {type:'json'};
 import {shellDefaults,normalizeShell,createShellGeometry,disposeShell} from '../src/shell-design.js';
 import {extendCadHeight} from '../src/cad-height.js';
 test('width changes preserve non-prismatic CAD features without scaling them',()=>{
  for(const profile of ['lower','upper'])for(const width of [190,260,300]){
   const a=createShellGeometry({...shellDefaults[profile],width},profile),ref=bodies.profiles[profile],p=a.body.getObjectByName('body-cad').geometry.attributes.position;
-  for(let i=0;i<ref.index.length;i+=3){const ids=ref.index.slice(i,i+3),v=ids.map(id=>new T.Vector3().fromArray(ref.positions,id*3)),n=v[1].clone().sub(v[0]).cross(v[2].clone().sub(v[0])).normalize();if(Math.abs(n.y)<.001)continue;const shifts=ids.map(id=>new T.Vector3().fromBufferAttribute(p,id).sub(new T.Vector3().fromArray(ref.positions,id*3)));for(const shift of shifts)assert.ok(shift.distanceTo(shifts[0])<.001,`${profile} width distorted face ${i/3}`);
+  for(let i=0;i<ref.index.length;i+=3){const ids=ref.index.slice(i,i+3),v=ids.map(id=>new T.Vector3().fromArray(ref.positions,id*3)),n=v[1].clone().sub(v[0]).cross(v[2].clone().sub(v[0])).normalize();if(Math.abs(n.y)<.02)continue;const shifts=ids.map(id=>new T.Vector3().fromBufferAttribute(p,id).sub(new T.Vector3().fromArray(ref.positions,id*3)));for(const shift of shifts)assert.ok(shift.distanceTo(shifts[0])<.001,`${profile} width distorted face ${i/3}`);
   }disposeShell(a.group);
  }
 });

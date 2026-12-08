@@ -68,3 +68,6 @@ Object.assign(translations.zh,{
 
 Object.assign(translations.en,{shellLengthHint:'Straight sections only. Ends and holes keep their shape; the lid length follows automatically.'});
 Object.assign(translations.zh,{shellLengthHint:'仅调整直线段长度，端部和孔的形状保持不变；盖板长度自动联动。'});
+
+Object.assign(translations.en,{shellWidthHint:'Straight interior sections only. Rounded ends and holes keep their shape; the lid follows automatically.',shellHeightHint:'Fixed end radii and circular holes. Taller shells add a straight section between the curves. Minimum 54.5 mm.'});
+Object.assign(translations.zh,{shellWidthHint:'仅调整内部直线段，圆弧端部和孔的形状保持不变，盖板自动联动。',shellHeightHint:'端部圆弧半径和圆孔保持不变，增高时在上下圆弧之间增加直线段。最小高度 54.5 mm。'});

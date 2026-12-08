@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
-import {shellDefaults,shellLimits,normalizeShell,minimumShellLength,restoreShellDesigns,shellMeasurements,createShellGeometry,disposeShell,parameterDocument} from './shell-design.js';
+import {shellDefaults,shellLimits,normalizeShell,minimumShellLength,minimumShellWidth,restoreShellDesigns,shellMeasurements,createShellGeometry,disposeShell,parameterDocument} from './shell-design.js';
 import {cameraFitDistance} from './camera-fit.js';
 import {t} from './i18n.js';
 
@@ -14,7 +14,7 @@ export class ShellDesigner {
   for(const [key,[min,max,step]] of Object.entries(shellLimits)){
    const field=document.createElement('div');field.className='shell-field';field.innerHTML=`<div class="shell-field-heading"><label for="shell-${key}" data-shell-text="shellParam_${key}">${t('shellParam_'+key)}</label><input id="shell-value-${key}" type="number" min="${min}" max="${max}" step="${step}" inputmode="decimal"></div><input id="shell-${key}" type="range" min="${min}" max="${max}" step="${step}">`;
    const slider=field.querySelector('[type=range]'),number=field.querySelector('[type=number]');this.fields.set(key,{slider,number});
-   slider.oninput=()=>this.change(key,slider.value);number.oninput=()=>{const n=Number(number.value);if(number.value.trim()&&n>=Number(number.min)&&n<=Number(number.max))this.change(key,number.value);};number.onchange=()=>this.change(key,number.value);number.onblur=number.onchange;number.onkeydown=e=>{if(e.key==='Enter'){this.change(key,number.value);number.blur();}};if(key==='length'){const hint=document.createElement('p');hint.className='shell-length-hint';hint.dataset.shellText='shellLengthHint';hint.textContent=t('shellLengthHint');field.append(hint);}fieldRoot.append(field);
+   slider.oninput=()=>this.change(key,slider.value);number.oninput=()=>{const n=Number(number.value);if(number.value.trim()&&n>=Number(number.min)&&n<=Number(number.max))this.change(key,number.value);};number.onchange=()=>this.change(key,number.value);number.onblur=number.onchange;number.onkeydown=e=>{if(e.key==='Enter'){this.change(key,number.value);number.blur();}};if(['length','width','height'].includes(key)){const hint=document.createElement('p');hint.className='shell-length-hint';hint.dataset.shellText='shell'+key[0].toUpperCase()+key.slice(1)+'Hint';hint.textContent=t(hint.dataset.shellText);field.append(hint);}fieldRoot.append(field);
   }
   this.container=this.$('#shell-canvas');this.scene=new T.Scene();this.scene.up.set(0,0,1);this.camera=new T.PerspectiveCamera(35,1,.1,10000);this.camera.up.set(0,0,1);
   this.renderer=new T.WebGLRenderer({antialias:true});this.renderer.setPixelRatio(Math.min(devicePixelRatio,2));this.renderer.outputColorSpace=T.SRGBColorSpace;this.renderer.toneMapping=T.ACESFilmicToneMapping;this.container.append(this.renderer.domElement);
@@ -40,18 +40,19 @@ export class ShellDesigner {
   if(value.trim()===''||!Number.isFinite(Number(value))){this.refresh(false);return;}
   const requested={...this.designs[this.profile],[key]:Number(value)},next=normalizeShell(requested,shellDefaults[this.profile]);this.designs[this.profile]=next;
   const adjusted=Object.keys(shellLimits).some(k=>Math.abs(next[k]-requested[k])>1e-8);this.$('#shell-constraint').textContent=adjusted?t('shellAdjusted'):'';
-  this.persist();this.refresh(['length','width','height'].includes(key));
+  this.persist();this.refresh(false);
  }
- persist(){try{localStorage.setItem('sophifold-shell-designs',JSON.stringify({version:4,profiles:this.designs}));}catch{}}
+ persist(){try{localStorage.setItem('sophifold-shell-designs',JSON.stringify({version:5,profiles:this.designs}));}catch{}}
  refresh(refit=true){
   const p=this.designs[this.profile];if(this.assembly){this.scene.remove(this.assembly.group);disposeShell(this.assembly.group);}
   this.assembly=createShellGeometry(p,this.profile);this.assembly.lid.position.z=this.lift;this.assembly.lid.visible=this.$('#shell-show-lid').checked;this.scene.add(this.assembly.group);
   this.fields.get('length').slider.min=this.fields.get('length').number.min=minimumShellLength(this.profile);
+  this.fields.get('width').slider.min=this.fields.get('width').number.min=minimumShellWidth(this.profile);
   for(const [key,{slider,number}] of this.fields){slider.value=number.value=Number(p[key].toFixed(2));}
   const fmt=n=>Number(n.toFixed(1));const m=shellMeasurements(p);this.$('#shell-envelope').textContent=`${fmt(p.length)} × ${fmt(p.width)} × ${fmt(p.height)} mm`;this.$('#shell-cavity').textContent=`${fmt(m.lidLength)} × ${fmt(m.lidWidth)} × 5 mm`;this.$('#shell-wall-allowance').textContent=`+${fmt(p.wallAllowance)} mm`;this.$('#shell-clearance').textContent=`${fmt(p.clearance)} mm`;
   if(refit)this.fit();
  }
- resize(){const w=this.container.clientWidth,h=this.container.clientHeight;if(!w||!h)return;this.camera.aspect=w/h;this.camera.updateProjectionMatrix();this.renderer.setSize(w,h);this.fit();}
+ resize(){const w=this.container.clientWidth,h=this.container.clientHeight;if(!w||!h)return;this.camera.aspect=w/h;this.camera.updateProjectionMatrix();this.renderer.setSize(w,h);}
  fit(){if(!this.assembly||!this.container.clientWidth)return;const p=this.designs[this.profile],bounds=new T.Box3(new T.Vector3(-p.length/2,-p.width/2,0),new T.Vector3(p.length/2,p.width/2,p.height+105));const center=bounds.getCenter(new T.Vector3()),dir=new T.Vector3(...({iso:[1,-1.5,1.4],side:[0,-1,.12],top:[0,-.001,1]}[this.view])).normalize();this.camera.position.copy(center).addScaledVector(dir,cameraFitDistance(bounds,dir,this.camera.aspect,this.camera.fov));this.controls.target.copy(center);this.controls.update();this.root.querySelectorAll('[data-shell-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.shellView===this.view)));}
  setTheme(){const dark=document.documentElement.dataset.theme==='dark';this.scene.background=new T.Color(dark?0x0c111a:0xf0f2f5);(Array.isArray(this.grid.material)?this.grid.material:[this.grid.material]).forEach(m=>{m.transparent=true;m.opacity=dark?.17:.3;});}
  translate(){this.root.querySelectorAll('[data-shell-text]').forEach(el=>el.textContent=t(el.dataset.shellText));this.$('#shell-profile').setAttribute('aria-label',t('shellProfile'));this.$('#shell-profile').options[0].textContent=t('shellLower');this.$('#shell-profile').options[1].textContent=t('shellUpper');for(const [key,{number,slider}] of this.fields){slider.setAttribute('aria-label',t('shellParam_'+key));number.setAttribute('aria-label',t('shellParam_'+key)+' (mm)');}this.$('#shell-lift').setAttribute('aria-label',t('shellLidLift'));this.container.setAttribute('aria-label',t('shellCanvasLabel'));}

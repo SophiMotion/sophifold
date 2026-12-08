@@ -29,3 +29,10 @@ User clarified that both shells must show the circular opening and six small hol
 ## Correction: shape-preserving length
 
 Length must extend/shorten only feature-free straight spans. Derive spans from the source CAD, protecting surfaces with a longitudinal normal component and a 0.5 mm margin. Distribute length changes through those spans while translating end geometry, rounded profiles, holes and mounting details intact. Leave at least 2 mm of every straight span when shortening; limits are profile-specific. Link lid length to body length (original 100 mm difference), retain original lid offset, and remove the independent lid-length slider. Shared mapping keeps the body and lid seated. Saved parameters migrate to version 4; exports record straight-sections-only mode. Tests assert rigid translation of feature triangles and exact body/lid envelope changes.
+
+
+## Width, height and camera correction
+- Width uses extracted constant-section bands, preserving CAD curves, chamfers and circular interfaces. Clamp minimum width before protected features overlap.
+- User selected fixed-radius ends with a straight section between upper and lower curves for taller shells. Preserve curved hole surfaces rigidly and re-triangulate connecting CAD planes; keep defaults exact. Height minimum is the original 54.5 mm diameter.
+- Keep camera orientation, target and zoom when editing dimensions. Explicit Fit view remains available.
+- Verify round radii, all 24 interface holes, seating alignment, default mesh equality and combined dimension edits.

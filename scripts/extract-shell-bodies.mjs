@@ -31,16 +31,18 @@ for(const [profile,bodyId,lidId] of [['lower',75,76],['upper',77,98]]){
  const hingeFaces=[-80,-44.25,44.25,80].map(y=>({center:[centerX,y,27.25],boltCircleRadius:8.5,holeRadius:2.1,holeCount:6}));
  // Only straight, constant-section bands may change length. Protect every
  // surface varying in X, including rounds, chamfers, holes and their rims.
- const blocked=[];
- for(const mesh of [{positions,index:Array.from(body.index)},lidReference.profiles[profile]])for(let i=0;i<mesh.index.length;i+=3){
-  const v=[0,1,2].map(j=>new T.Vector3().fromArray(mesh.positions,mesh.index[i+j]*3)),n=v[1].clone().sub(v[0]).cross(v[2].clone().sub(v[0]));
-  if(n.length()<1e-8||Math.abs(n.normalize().x)<=.001)continue;
-  const xs=v.map(p=>p.x),range=[Math.max(-80,Math.min(...xs)-.5),Math.min(80,Math.max(...xs)+.5)];if(range[1]>=range[0])blocked.push(range);
- }
- const merged=[];for(const range of blocked.sort((a,b)=>a[0]-b[0])){const last=merged.at(-1);if(last&&range[0]<=last[1])last[1]=Math.max(last[1],range[1]);else merged.push([...range]);}
- const lengthStretchRegions=[];let end=-80;
- for(const [a,b] of merged){if(a-end>2)lengthStretchRegions.push([end,a]);end=Math.max(end,b);}if(80-end>2)lengthStretchRegions.push([end,80]);
- result.profiles[profile]={bodyId,lidId,envelope,origin,axis:axis.toArray(),normal:normal.toArray(),positions,index:Array.from(body.index),hingeFaces,lengthStretchRegions};
+ const stretchRegions=(axis,low,high)=>{
+  const blocked=[];
+  for(const mesh of [{positions,index:Array.from(body.index)},lidReference.profiles[profile]])for(let i=0;i<mesh.index.length;i+=3){
+   const v=[0,1,2].map(j=>new T.Vector3().fromArray(mesh.positions,mesh.index[i+j]*3)),n=v[1].clone().sub(v[0]).cross(v[2].clone().sub(v[0]));
+   if(n.length()<1e-8||Math.abs(n.normalize().getComponent(axis))<=.001)continue;
+   const values=v.map(p=>p.getComponent(axis)),range=[Math.max(low,Math.min(...values)-.5),Math.min(high,Math.max(...values)+.5)];if(range[1]>=range[0])blocked.push(range);
+  }
+  const merged=[];for(const range of blocked.sort((a,b)=>a[0]-b[0])){const last=merged.at(-1);if(last&&range[0]<=last[1])last[1]=Math.max(last[1],range[1]);else merged.push([...range]);}
+  const free=[];let end=low;for(const [a,b] of merged){if(a-end>2)free.push([end,a]);end=Math.max(end,b);}if(high-end>2)free.push([end,high]);return free;
+ };
+ const lengthStretchRegions=stretchRegions(0,-80,80),widthStretchRegions=stretchRegions(1,-103,103);
+ result.profiles[profile]={bodyId,lidId,envelope,origin,axis:axis.toArray(),normal:normal.toArray(),positions,index:Array.from(body.index),hingeFaces,lengthStretchRegions,widthStretchRegions};
  console.log(`${profile}: ${positions.length/3} unmodified CAD vertices, ${body.index.length/3} original triangles, four six-hole interface faces`);
 }
 fs.writeFileSync('src/data/shell-bodies.json',JSON.stringify(result));

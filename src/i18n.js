@@ -71,3 +71,6 @@ Object.assign(translations.zh,{shellLengthHint:'仅调整直线段长度，端�
 
 Object.assign(translations.en,{shellWidthHint:'Straight interior sections only. Rounded ends and holes keep their shape; the lid follows automatically.',shellHeightHint:'Fixed end radii and circular holes. Taller shells add a straight section between the curves. Minimum 54.5 mm.'});
 Object.assign(translations.zh,{shellWidthHint:'仅调整内部直线段，圆弧端部和孔的形状保持不变，盖板自动联动。',shellHeightHint:'端部圆弧半径和圆孔保持不变，增高时在上下圆弧之间增加直线段。最小高度 54.5 mm。'});
+
+Object.assign(translations.en,{shellDownloadStep:'Download STEP',shellStepNote:'Shell + lid · millimeters. Faceted CAD matching the preview; no Fusion feature history. View separation is excluded.',shellStepPreparing:'Preparing STEP… You can keep using the preview.',shellStepReady:'STEP downloaded. Open the .step file in Fusion.',shellStepError:'Could not export a closed solid for these settings. Try Reset to CAD or reduce the adjustments, then retry.'});
+Object.assign(translations.zh,{shellDownloadStep:'下载 STEP',shellStepNote:'壳体 + 盖板 · 毫米。导出与预览一致的多面 CAD，不含 Fusion 特征历史，不含视图分离距离。',shellStepPreparing:'正在生成 STEP… 您仍可操作预览。',shellStepReady:'STEP 已下载，可在 Fusion 中打开 .step 文件。',shellStepError:'当前参数无法导出封闭实体。请尝试还原 CAD 或减小调整幅度后重试。'});

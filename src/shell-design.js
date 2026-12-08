@@ -79,9 +79,10 @@ export function createCadLid(p,profile='lower'){
 }
 export function createCadBody(p,profile='lower'){
  const ref=bodyReference.profiles[profile],map=mappings(p,profile);const heightMesh=extendCadHeight(ref,p.height-54.5);let raw=[...heightMesh.positions],indices=[...heightMesh.index];
- if(['length','width','height','wallAllowance','lidLength'].some(key=>p[key]!==shellDefaults[profile][key])){
-  const planes=[...ref.lengthStretchRegions.flatMap(([a,b])=>[[0,a],[0,b]]),...[-130,-110,-90,-35,-25,25,35,90,110,130].map(x=>[0,map.cx+x]),...ref.widthStretchRegions.flatMap(([a,b])=>[[1,a],[1,b]]),...[-103,-85,-80,-25,0,25,80,85,103].map(y=>[1,y]),...[6,11,41.5,49.5].map(z=>[2,z])];
-  const cacheKey=profile+':'+p.height;let cut=bodyCutCache.get(cacheKey);if(!cut){cut=cutCadTriangles(raw,indices,planes);bodyCutCache.set(cacheKey,cut);if(bodyCutCache.size>4)bodyCutCache.delete(bodyCutCache.keys().next().value);}raw=cut.positions;indices=cut.index;
+ if(['length','width','wallAllowance'].some(key=>p[key]!==shellDefaults[profile][key])){
+  const planes=[...ref.lengthStretchRegions.flatMap(([a,b])=>[[0,a],[0,b]]),...ref.widthStretchRegions.flatMap(([a,b])=>[[1,a],[1,b]])];
+  if(p.wallAllowance)planes.push(...[-130,-110,-90,-35,-25,25,35,90,110,130].map(x=>[0,map.cx+x]),...[-103,-85,-80,-25,0,25,80,85,103].map(y=>[1,y]),...[6,11,41.5,49.5].map(z=>[2,z]));
+  const cacheKey=profile+':'+p.height+':'+Boolean(p.wallAllowance);let cut=bodyCutCache.get(cacheKey);if(!cut){cut=cutCadTriangles(raw,indices,planes);bodyCutCache.set(cacheKey,cut);if(bodyCutCache.size>4)bodyCutCache.delete(bodyCutCache.keys().next().value);}raw=cut.positions;indices=cut.index;
  }
  const vertices=new Float32Array(raw.length);
  for(let i=0;i<raw.length;i+=3){

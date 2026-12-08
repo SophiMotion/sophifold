@@ -53,3 +53,9 @@ The supplied STEP was tessellated locally with Native OpenCascade 8.0.1. The pub
 The original STEP and local conversion environments are not included. The browser-ready mesh, compressed alternative, component metadata, motor segmentation, supplied reference video and brand assets are in `public/assets`. Metadata records source SHA-256 `35cedb91e7ff22e99381a46e2c737b588098e51cb2d13bacc65fca7bdb9417d1`.
 
 Conversion helpers in `scripts` preserve geometry. New assembly revisions also need stable component mapping and hinge/arm calibration before replacing the assets. Folding and the arm mount share the same rigid transform to preserve the Fusion mating relationship.
+
+### Download adjusted CAD
+
+Shell Designer → **Download STEP** exports the selected shell profile and its matching lid as separate faceted B-rep solids in millimeters. It snapshots the current parameters, runs in a worker, validates closed manifold geometry, and excludes camera settings and lid separation/visibility. Curved surfaces retain the CAD preview tessellation, not analytic cylinders or the original Fusion feature timeline. Open the downloaded `.step` file in Fusion. **Save parameters** remains the JSON design download.
+
+STEP tests independently import default and resized exports with OpenCascade (`occt-import-js`) and verify body count, dimensions, and units; geometry preparation tests cover T-junctions, open-surface rejection and all exposed dimensional controls. STEP import in Fusion itself has not been exercised in automated tests.

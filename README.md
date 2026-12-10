@@ -13,7 +13,7 @@ Sophifold drives toward the cube, unfolds both shells, picks up the cube on its 
 - Original Fusion mounting alignment follows the upper folding shell; the arm uses base yaw and pitch joints for lateral transfer.
 - A compact playback bar, fullscreen mode and an on-demand Explore parts inspector.
 - Five component groups: Chassis & drive, Folding mechanism, Robotic arm, Electronics and Fasteners. Each supports group visibility, readable labels and original CAD-name search.
-- Component inspection, isolation, camera presets, edges, grid, PNG capture, English/Chinese and themes.
+- Component inspection, isolation, camera presets, edges, grid, PNG capture, English, Chinese, Japanese and Korean language choices, and themes. The header language selector remembers your choice in this browser.
 - Product explanation, supplied physical prototype folding video, and approximate CAD pose dimensions (668 × 421 × 537 mm folded; 1,229 mm upright height with the arm at rest).
 
 This is a visual mechanism preview. Physical motor travel, timing, contact forces and mechanical clearances are not certified.

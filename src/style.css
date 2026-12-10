@@ -37,3 +37,9 @@
 .shell-length-hint{font-size:11px;line-height:1.6;color:var(--muted);margin:5px 0 3px}
 
 .shell-step-download{width:100%;margin-top:10px;padding:10px;border-radius:6px;border:1px solid var(--brand);background:var(--brand);color:#fff;cursor:pointer;font:inherit;font-size:12px}.shell-step-download:disabled{opacity:.6;cursor:wait}
+
+#language{min-width:82px;max-width:100px;color:var(--text)}
+:root:lang(ja){font-family:Arial,"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif}
+:root:lang(ko){font-family:Arial,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+@media(max-width:720px){#language{min-width:72px;max-width:80px}}
+@media(max-width:380px){#language{min-width:68px;max-width:72px}}
